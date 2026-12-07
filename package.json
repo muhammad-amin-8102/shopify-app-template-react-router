@@ -1,5 +1,5 @@
 {
-  "name": "app",
+  "name": "shopify-seo-console",
   "private": true,
   "scripts": {
     "build": "react-router build",
@@ -11,7 +11,9 @@
     "env": "shopify app env",
     "start": "react-router-serve ./build/server/index.js",
     "docker-start": "npm run setup && npm run start",
-    "setup": "prisma generate && prisma migrate deploy",
+    "setup": "node --env-file-if-exists=.env.local ./node_modules/prisma/build/index.js generate && node --env-file-if-exists=.env.local ./node_modules/prisma/build/index.js migrate deploy",
+    "test": "node --experimental-strip-types --test app/credentials-encryption.server.test.ts app/content-generation.server.test.ts app/ai-gateway.server.test.ts app/shopify-content.server.test.ts app/image-generation.server.test.ts app/content-manager.server.test.ts app/keyword-manager.test.ts app/competitor-manager.test.ts app/seo-audit.test.ts app/audit-worker.test.ts app/serp.server.test.ts app/search-console.server.test.ts",
+    "test:db": "node --env-file-if-exists=.env.local --experimental-strip-types --test app/shop-management.integration.test.ts app/audit-worker.integration.test.ts",
     "lint": "eslint --ignore-path .gitignore --cache --cache-location ./node_modules/.cache/eslint .",
     "shopify": "shopify",
     "prisma": "prisma",
@@ -24,6 +26,10 @@
     "node": ">=22.12"
   },
   "dependencies": {
+    "@neon/ai-sdk-provider": "^1.3.2",
+    "@neon/config": "^1.14.0",
+    "@neon/env": "^2.1.3",
+    "@neon/functions": "^0.11.0",
     "@prisma/client": "^6.19.0",
     "@react-router/dev": "7.18.2",
     "@react-router/fs-routes": "7.18.2",
@@ -32,7 +38,11 @@
     "@shopify/app-bridge-react": "^4.2.4",
     "@shopify/shopify-app-react-router": "^3.0.1",
     "@shopify/shopify-app-session-storage-prisma": "^11.0.0",
+    "@types/markdown-it": "^14.2.0",
+    "ai": "^6.0.332",
     "isbot": "^5.1.31",
+    "markdown-it": "^14.3.3",
+    "pg": "^8.23.1",
     "prisma": "^6.19.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -44,6 +54,7 @@
     "@shopify/polaris-types": "1.0.1",
     "@types/eslint": "^9.6.1",
     "@types/node": "^25.5.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^18.3.25",
     "@types/react-dom": "^18.3.7",
     "@typescript-eslint/eslint-plugin": "^6.21.0",
@@ -59,11 +70,9 @@
     "typescript": "^5.9.3",
     "vite": "^7.3.1"
   },
-  "workspaces": {
-    "packages": [
-      "extensions/*"
-    ]
-  },
+  "workspaces": [
+    "extensions/*"
+  ],
   "trustedDependencies": [
     "@shopify/plugin-cloudflare"
   ],
@@ -78,5 +87,12 @@
     "overrides": {
       "qs": "^6.16.0"
     }
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "@parcel/watcher@2.6.0": true
   }
 }

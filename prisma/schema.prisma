@@ -9,26 +9,344 @@ generator client {
 // enough when changing adapters.
 // See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
-  provider = "sqlite"
-  url      = "file:dev.sqlite"
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model Session {
-  id            String    @id
-  shop          String
-  state         String
-  isOnline      Boolean   @default(false)
-  scope         String?
-  expires       DateTime?
-  accessToken   String
-  userId        BigInt?
-  firstName     String?
-  lastName      String?
-  email         String?
-  accountOwner  Boolean   @default(false)
-  locale        String?
-  collaborator  Boolean?  @default(false)
-  emailVerified Boolean?  @default(false)
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
   refreshToken        String?
   refreshTokenExpires DateTime?
+}
+
+model Shop {
+  id                       String                     @id @default(cuid())
+  domain                   String                     @unique
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime                   @updatedAt
+  uninstalledAt            DateTime?
+  settings                 ShopSettings?
+  credentials              ShopCredential[]
+  activityLogs             ActivityLog[]
+  aiProvider               AIProvider?
+  generatedArticles        GeneratedArticle[]
+  generationJobs           ArticleGenerationJob[]
+  aiUsage                  AIUsage[]
+  keywords                 Keyword[]
+  keywordRankings          KeywordRanking[]
+  competitors              Competitor[]
+  serpResults              SerpResult[]
+  competitorRankings       CompetitorRanking[]
+  searchConsole            SearchConsoleConnection?
+  searchConsoleData        SearchConsolePerformance[]
+  searchConsoleOAuthStates SearchConsoleOAuthState[]
+  articleAuditJobs         ArticleAuditJob[]
+}
+
+model ShopSettings {
+  id                String   @id @default(cuid())
+  shopId            String   @unique
+  appName           String   @default("Shopify SEO Console")
+  timeZone          String   @default("UTC")
+  defaultCountry    String?  @db.VarChar(2)
+  defaultLanguage   String   @default("en")
+  currency          String?  @db.VarChar(3)
+  dateFormat        String   @default("yyyy-MM-dd")
+  brandName         String?
+  brandVoice        String?  @db.Text
+  defaultAuthor     String?
+  defaultBlogGid    String?
+  brandPrimaryColor String?  @db.VarChar(7)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  shop              Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+}
+
+model ShopCredential {
+  id              String   @id @default(cuid())
+  shopId          String
+  provider        String
+  encryptedSecret String   @db.Text
+  iv              String   @db.VarChar(24)
+  authTag         String   @db.VarChar(32)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  shop            Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, provider])
+  @@index([shopId])
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  shopId    String
+  actorRole String   @default("shop_owner")
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, createdAt])
+}
+
+model AIProvider {
+  id                   String   @id @default(cuid())
+  shopId               String   @unique
+  provider             String   @default("neon-ai-gateway")
+  model                String?
+  temperature          Float    @default(0.7)
+  maxOutputTokens      Int      @default(4096)
+  retryCount           Int      @default(1)
+  systemPrompt         String?  @db.Text
+  blogGenerationPrompt String?  @db.Text
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  shop                 Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+}
+
+model ArticleGenerationJob {
+  id           String            @id @default(cuid())
+  shopId       String
+  focusKeyword String
+  status       String            @default("queued")
+  input        Json
+  error        String?           @db.Text
+  createdAt    DateTime          @default(now())
+  completedAt  DateTime?
+  shop         Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  article      GeneratedArticle?
+  usage        AIUsage[]
+
+  @@index([shopId, createdAt])
+  @@index([shopId, status])
+}
+
+model GeneratedArticle {
+  id                            String                @id @default(cuid())
+  shopId                        String
+  generationJobId               String?               @unique
+  title                         String
+  h1                            String
+  excerpt                       String                @db.Text
+  metaTitle                     String
+  metaDescription               String                @db.Text
+  focusKeyphrase                String
+  secondaryKeywords             String[]              @default([])
+  bodyMarkdown                  String                @db.Text
+  tags                          String[]              @default([])
+  faqs                          Json?
+  suggestedInternalLinks        Json?
+  suggestedExternalReferences   Json?
+  imagePlacementRecommendations Json?
+  model                         String
+  status                        String                @default("draft")
+  targetWordCount               Int                   @default(1500)
+  wordCount                     Int                   @default(0)
+  featuredImageUrl              String?
+  featuredImageAlt              String?
+  shopifyArticleGid             String?               @unique
+  shopifyBlogGid                String?
+  shopifyStatus                 String                @default("not_created")
+  shopifyPublishedAt            DateTime?
+  createdAt                     DateTime              @default(now())
+  updatedAt                     DateTime              @updatedAt
+  shop                          Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  generationJob                 ArticleGenerationJob? @relation(fields: [generationJobId], references: [id], onDelete: SetNull)
+  auditJobs                     ArticleAuditJob[]
+
+  @@index([shopId, createdAt])
+  @@index([shopId, status])
+}
+
+model ArticleAuditJob {
+  id               String           @id
+  shopId           String
+  articleId        String
+  articleUpdatedAt DateTime
+  status           String           @default("queued")
+  attempts         Int              @default(0)
+  runAt            DateTime         @default(now())
+  lockedAt         DateTime?
+  completedAt      DateTime?
+  error            String?          @db.Text
+  result           Json?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  shop             Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  article          GeneratedArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, articleUpdatedAt])
+  @@index([status, runAt])
+  @@index([shopId, createdAt])
+}
+
+model AIUsage {
+  id               String               @id @default(cuid())
+  shopId           String
+  generationJobId  String
+  model            String
+  promptTokens     Int?
+  completionTokens Int?
+  totalTokens      Int?
+  createdAt        DateTime             @default(now())
+  shop             Shop                 @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  generationJob    ArticleGenerationJob @relation(fields: [generationJobId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, createdAt])
+  @@index([generationJobId])
+}
+
+model Keyword {
+  id                 String              @id @default(cuid())
+  shopId             String
+  keyword            String              @db.VarChar(255)
+  normalized         String              @db.VarChar(255)
+  targetUrl          String?             @db.VarChar(2048)
+  countryCode        String              @default("US") @db.VarChar(2)
+  searchEngine       String              @default("google") @db.VarChar(32)
+  searchLanguage     String              @default("en") @db.VarChar(16)
+  intent             String?             @db.VarChar(32)
+  campaign           String?             @db.VarChar(120)
+  notes              String?             @db.Text
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  shop               Shop                @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  rankings           KeywordRanking[]
+  serpResults        SerpResult[]
+  competitorRankings CompetitorRanking[]
+
+  @@unique([shopId, normalized, countryCode, searchEngine])
+  @@index([shopId, createdAt])
+  @@index([shopId, campaign])
+}
+
+model KeywordRanking {
+  id                String   @id @default(cuid())
+  shopId            String
+  keywordId         String
+  provider          String   @db.VarChar(40)
+  position          Int?
+  searchVolume      Int?
+  keywordDifficulty Float?
+  costPerClick      Float?
+  clicks            Int?
+  impressions       Int?
+  clickThroughRate  Float?
+  averagePosition   Float?
+  resultUrl         String?  @db.VarChar(2048)
+  checkedAt         DateTime
+  createdAt         DateTime @default(now())
+  shop              Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  keyword           Keyword  @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@unique([keywordId, provider, checkedAt])
+  @@index([shopId, keywordId, checkedAt])
+}
+
+model Competitor {
+  id          String              @id @default(cuid())
+  shopId      String
+  domain      String              @db.VarChar(255)
+  name        String?             @db.VarChar(120)
+  countryCode String              @default("US") @db.VarChar(2)
+  category    String?             @db.VarChar(120)
+  notes       String?             @db.Text
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  shop        Shop                @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  rankings    CompetitorRanking[]
+
+  @@unique([shopId, domain])
+  @@index([shopId, createdAt])
+}
+
+model SerpResult {
+  id        String   @id @default(cuid())
+  shopId    String
+  keywordId String
+  position  Int
+  domain    String   @db.VarChar(255)
+  url       String   @db.VarChar(2048)
+  title     String?  @db.Text
+  checkedAt DateTime
+  createdAt DateTime @default(now())
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  keyword   Keyword  @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, keywordId, checkedAt])
+  @@index([shopId, domain, checkedAt])
+}
+
+model CompetitorRanking {
+  id           String     @id @default(cuid())
+  shopId       String
+  keywordId    String
+  competitorId String
+  position     Int?
+  resultUrl    String?    @db.VarChar(2048)
+  title        String?    @db.Text
+  checkedAt    DateTime
+  createdAt    DateTime   @default(now())
+  shop         Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  keyword      Keyword    @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+  competitor   Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, keywordId, competitorId, checkedAt])
+  @@index([shopId, competitorId, checkedAt])
+}
+
+model SearchConsoleConnection {
+  id           String    @id @default(cuid())
+  shopId       String    @unique
+  propertyUrl  String    @db.VarChar(2048)
+  lastSyncedAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  shop         Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+}
+
+model SearchConsolePerformance {
+  id               String   @id @default(cuid())
+  shopId           String
+  propertyUrl      String   @db.VarChar(2048)
+  query            String   @db.VarChar(1000)
+  pageUrl          String   @db.VarChar(2048)
+  date             DateTime @db.Date
+  clicks           Int
+  impressions      Int
+  clickThroughRate Float
+  averagePosition  Float
+  syncedAt         DateTime @default(now())
+  shop             Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, propertyUrl, query, pageUrl, date])
+  @@index([shopId, date])
+  @@index([shopId, query])
+}
+
+model SearchConsoleOAuthState {
+  id        String   @id @default(cuid())
+  shopId    String
+  stateHash String   @unique @db.VarChar(64)
+  host      String   @db.VarChar(512)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }

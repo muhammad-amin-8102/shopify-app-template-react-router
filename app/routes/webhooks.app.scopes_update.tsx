@@ -3,19 +3,24 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-    const { payload, session, topic, shop } = await authenticate.webhook(request);
-    console.log(`Received ${topic} webhook for ${shop}`);
+  const { payload, session } = await authenticate.webhook(request);
 
-    const current = payload.current as string[];
-    if (session) {
-        await db.session.update({   
-            where: {
-                id: session.id
-            },
-            data: {
-                scope: current.toString(),
-            },
-        });
-    }
-    return new Response();
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    !("current" in payload) ||
+    !Array.isArray(payload.current) ||
+    !payload.current.every((scope: unknown) => typeof scope === "string")
+  ) {
+    return new Response("Invalid scope update payload.", { status: 400 });
+  }
+
+  if (session) {
+    await db.session.update({
+      where: { id: session.id },
+      data: { scope: payload.current.join(",") },
+    });
+  }
+
+  return new Response(null, { status: 200 });
 };

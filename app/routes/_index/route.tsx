@@ -21,9 +21,10 @@ export default function App() {
   return (
     <div className={styles.index}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>A short heading about [your app]</h1>
+        <h1 className={styles.heading}>Shopify SEO Console</h1>
         <p className={styles.text}>
-          A tagline about [your app] that describes your value proposition.
+          Manage your store&apos;s SEO from Shopify Admin. The app foundation is
+          being built in verified milestones.
         </p>
         {showForm && (
           <Form className={styles.form} method="post" action="/auth/login">
@@ -39,16 +40,16 @@ export default function App() {
         )}
         <ul className={styles.list}>
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>Embedded Shopify app</strong>. Use the application without
+            leaving Shopify Admin.
           </li>
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>Real data only</strong>. The dashboard will not show
+            fabricated SEO metrics.
           </li>
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>Safe by default</strong>. This foundation does not modify
+            storefront content.
           </li>
         </ul>
       </div>

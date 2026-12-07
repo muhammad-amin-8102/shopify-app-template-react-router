@@ -1,4 +1,12 @@
+import { existsSync } from "node:fs";
+import process from "node:process";
 import { PrismaClient } from "@prisma/client";
+
+for (const envFile of [".env.local", ".env"]) {
+  if (existsSync(envFile)) {
+    process.loadEnvFile(envFile);
+  }
+}
 
 declare global {
   // eslint-disable-next-line no-var

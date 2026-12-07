@@ -1,33 +1,23 @@
 export default function AdditionalPage() {
   return (
-    <s-page heading="Additional page">
-      <s-section heading="Multiple pages">
+    <s-page heading="Milestone status">
+      <s-section heading="Database and store management">
         <s-paragraph>
-          The app template comes with an additional page which demonstrates how
-          to create multiple pages within app navigation using{" "}
-          <s-link
-            href="https://shopify.dev/docs/apps/tools/app-bridge"
-            target="_blank"
-          >
-            App Bridge
-          </s-link>
-          .
+          Store-specific settings, encrypted provider credentials, and
+          activity history are available for the authenticated shop. This
+          milestone does not modify products, blogs, or storefront content.
         </s-paragraph>
-        <s-paragraph>
-          To create your own page and have it show up in the app navigation, add
-          a page inside <code>app/routes</code>, and a link to it in the{" "}
-          <code>&lt;ui-nav-menu&gt;</code> component found in{" "}
-          <code>app/routes/app.jsx</code>.
-        </s-paragraph>
+        <s-link href="/app/settings">Open store settings</s-link>
+        <s-link href="/app/activity">View activity log</s-link>
       </s-section>
-      <s-section slot="aside" heading="Resources">
+      <s-section slot="aside" heading="Development setup">
         <s-unordered-list>
           <s-list-item>
             <s-link
-              href="https://shopify.dev/docs/apps/design-guidelines/navigation#app-nav"
+              href="https://shopify.dev/docs/apps/build/scaffold-app"
               target="_blank"
             >
-              App nav best practices
+              Shopify app scaffolding guide
             </s-link>
           </s-list-item>
         </s-unordered-list>
